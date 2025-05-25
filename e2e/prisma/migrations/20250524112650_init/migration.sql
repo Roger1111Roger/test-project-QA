@@ -1,6 +1,6 @@
 -- CreateTable
 CREATE TABLE "AppUser" (
-    "id" BIGINT NOT NULL PRIMARY KEY,
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "is_deleted" BOOLEAN NOT NULL DEFAULT false,
     "username" TEXT NOT NULL,
     "firstname" TEXT NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE "AppUser" (
 
 -- CreateTable
 CREATE TABLE "Role" (
-    "id" BIGINT NOT NULL PRIMARY KEY,
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "name" TEXT NOT NULL,
     "description" TEXT NOT NULL,
     "is_disabled" BOOLEAN NOT NULL DEFAULT false
@@ -24,25 +24,23 @@ CREATE TABLE "Role" (
 
 -- CreateTable
 CREATE TABLE "AppUserRole" (
-    "appuser_id" BIGINT NOT NULL,
-    "role_id" BIGINT NOT NULL,
+    "appuser_id" INTEGER NOT NULL,
+    "role_id" INTEGER NOT NULL,
 
     PRIMARY KEY ("appuser_id", "role_id"),
     CONSTRAINT "AppUserRole_appuser_id_fkey" FOREIGN KEY ("appuser_id") REFERENCES "AppUser" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "AppUserRole_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "Role" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+-- CreateTable
 CREATE TABLE "UserPhone" (
-    "id" int NOT NULL AUTO_INCREMENT,
-    "user_id" bigint NOT NULL,
-    "phone_country_id" int NOT NULL,
-    "phone" varchar(20) NOT NULL,
-    "order_index" int NOT NULL,
-
-    PRIMARY KEY ("id"),
-    CONSTRAINT "AppUserRole_appuser_id_fkey" FOREIGN KEY ("appuser_id") REFERENCES "AppUser" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "user_id" INTEGER NOT NULL,
+    "phone_country_id" INTEGER NOT NULL,
+    "phone" TEXT NOT NULL,
+    "order_index" INTEGER NOT NULL,
+    CONSTRAINT "UserPhone_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "AppUser" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
-
 
 -- CreateIndex
 CREATE UNIQUE INDEX "AppUser_username_key" ON "AppUser"("username");
