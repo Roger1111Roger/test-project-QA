@@ -6,8 +6,6 @@ This document describes the implementation and results of Playwright end-to-end 
 
 ...
 
-(Snipped for brevity, use the full markdown from my previous response!)
-
 ## Viewing Playwright HTML Reports
 
 After running tests, to view the interactive HTML report:

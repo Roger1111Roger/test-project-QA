@@ -18,82 +18,48 @@ This project includes:
    ```
 
 2. **Set up database (with test data):**
-
    ```bash
    npx prisma migrate reset
    # (or)
    npm run init:db
    ```
-
    > This will apply all migrations and run the seed script, inserting test users, roles, phones, and attachments.
 
 ---
 
-# app e2e tests
+## E2E Test Commands
 
-# For work with e2e tests you needed do next:
-
-```shell
-npm install
-npx playwright install
-```
-
-# This is e2e commands
-
-## If you want view how works test use this command
+### To run E2E tests in the UI (interactive mode)
 
 ```bash
-    npm run test:ui
+npm run test:ui
 ```
 
-#### other commands for tests
+### Other commands
 
 ```bash
-    npm run test:report
+npm run test:report
+npm run test:mobile-app
+npm run lint
+npm run lint-staged
+npm run prepare
+npm run init:db
+npm run generate
+npm run push
 ```
 
-```bash
-    npm run test:mobile-app
-```
-
-## Additional functions have also been added to make it easier to work with tests
+### If you encounter formatting errors:
 
 ```bash
-    npm run lint
-```
-
-```bash
-    npm run lint-staged
-```
-
-```bash
-    npm run prepare
-```
-
-```bash
-    npm run init:db
-```
-
-```bash
-    npm run generate
-```
-
-```bash
-    npm run push
-```
-
-### If you encounter formatting errors when writing code, this commands will help:
-
-```bash
-    npx prettier --ignore-unknown --write .
-    npx eslint . --fix
+npx prettier --ignore-unknown --write .
+npx eslint . --fix
 ```
 
 ---
 
 ## Project Structure
 
-- `src/tests/` – Contains E2E test cases for forms and tables.
+- `/tests/` – Contains E2E test cases for forms and tables.
 - `prisma/schema.prisma` – Database schema (incl. Attachment table).
 - `prisma/seed.ts` – Script for seeding test data.
 - `prisma/migrations/` – All migration files.
@@ -105,6 +71,13 @@ npx playwright install
 - Schema includes models for users, roles, phones, and attachments.
 - Run `npx prisma migrate reset` to wipe and reseed your local database.
 - Seed data covers all tables and is linked for realistic testing.
+
+---
+
+## Task Documentation
+
+- **Task 1:** [Manual and Automated UI Tests for DemoQA Registration & Login](docs/task1-demoqa-login-register-tests.md)
+- **Task 2:** [Automated CRUD Tests for DemoQA Web Tables](docs/task2-demoqa-webtables-crud-tests.md)
 
 ---
 

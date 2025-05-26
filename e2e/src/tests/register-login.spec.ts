@@ -13,14 +13,22 @@ test("should register and login successfully (manual captcha step)", async ({ pa
 
   // Pause for manual captcha and registration
   console.log("Please solve the captcha and click Register manually, then press 'Enter' here to continue...");
-  await page.pause(); // This will open Playwright Inspector so you can complete registration
-  
+  await page.pause();
+
   // Go to login page
   await page.goto("https://demoqa.com/login");
   await page.fill('#userName', uniqueUser);
   await page.fill('#password', password);
   await page.click('#login');
 
-  // Assert successful login (user profile is visible with username)
-  await expect(page.locator('#userName-value')).toHaveText(uniqueUser);
+  // Wait for either success or error
+  try {
+    await page.waitForSelector('#userName-value', { timeout: 10000 });
+    await expect(page.locator('#userName-value')).toHaveText(uniqueUser);
+    console.log('Login successful!');
+  } catch (e) {
+    await page.screenshot({ path: 'login-error.png', fullPage: true });
+    console.error('Login failed! Screenshot saved as login-error.png');
+    throw e;
+  }
 });
