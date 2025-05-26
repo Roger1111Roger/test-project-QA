@@ -79,10 +79,6 @@ npx eslint . --fix
 - **Task 1:** [Manual and Automated UI Tests for DemoQA Registration & Login](docs/task1-demoqa-login-register-tests.md)
 - **Task 2:** [Automated CRUD Tests for DemoQA Web Tables](docs/task2-demoqa-webtables-crud-tests.md)
 - **Task 3:** [Prisma ORM Migrations, Seed Data, and Analysis](docs/task3-prisma-orm-guide.md)
+- **Task 4:** [SQL Query and Result in DB-Fiddle](docs/task4-sql-db-fiddle.md)
 
 ---
-
-## How to Contribute
-
-- Use provided lint and format commands before committing.
-- Ensure tests and seeds pass before opening a pull request.
