@@ -14,7 +14,7 @@ CREATE TABLE "AppUser" (
     "cannot_change_password" BOOLEAN NOT NULL DEFAULT false
 );
 
--- CreateTable
+-- CreateTables
 CREATE TABLE "Role" (
     "id" BIGINT NOT NULL PRIMARY KEY,
     "name" TEXT NOT NULL,

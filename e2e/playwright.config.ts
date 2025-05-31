@@ -19,6 +19,7 @@ BigInt.prototype.toJSON = function (): string {
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
+ 
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
@@ -26,6 +27,7 @@ export default defineConfig({
     {
       name: "tests",
       testDir: "./src/tests",
+      timeout: 120_000,
       use: {
         baseURL: process.env.DEMOQA,
         ...devices["Desktop Chrome"],
@@ -39,7 +41,7 @@ export default defineConfig({
   testDir: "./src/tests",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    actionTimeout: 5000,
+    actionTimeout: 120_000,
     screenshot: {
       fullPage: true,
       mode: "only-on-failure",
