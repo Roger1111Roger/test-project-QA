@@ -1,4 +1,4 @@
-import { expect, Page } from "@playwright/test";
+import { expect, Page, Locator } from "@playwright/test";
 
 export default class LoginPage {
   readonly page: Page;
@@ -16,11 +16,11 @@ export default class LoginPage {
   }
 
   public async fillUsername(username: string) {
-    await this.page.fill('#userName', username);
+    await this.usernameInput.fill(username);
   }
 
   public async fillPassword(password: string) {
-    await this.page.fill('#password', password);
+    await this.passwordInput.fill(password);
   }
 
   public async submit() {
@@ -28,6 +28,19 @@ export default class LoginPage {
   }
 
   public async getErrorMessage() {
-    return this.page.textContent('#name');
+    return this.errorMessage.textContent();
+  }
+
+  // --- Element getters ---
+  get usernameInput(): Locator {
+    return this.page.locator('#userName');
+  }
+
+  get passwordInput(): Locator {
+    return this.page.locator('#password');
+  }
+
+  get errorMessage(): Locator {
+    return this.page.locator('#name');
   }
 }
