@@ -19,14 +19,17 @@ export default class RegisterPage {
     this.userNameValue = page.locator('#userName-value');
   }
 
-  async goto(): Promise<void> {
-    await this.page.goto('/register', {
-      waitUntil: 'domcontentloaded',
-      timeout: 90000
-    });
-    await expect(this.firstNameInput).toBeVisible({ timeout: 50000 });
-    await this.attachScreenshot('register-page-loaded');
-  }
+ async goto(): Promise<void> {
+  const url = `${process.env.DEMOQA}/register`;
+  console.log('Navigating to:', url); // For debug
+  await this.page.goto(url, {
+    waitUntil: 'domcontentloaded',
+    timeout: 90000
+  });
+  await expect(this.firstNameInput).toBeVisible({ timeout: 50000 });
+  await this.attachScreenshot('register-page-loaded');
+}
+
 
   async assertUIElements(): Promise<void> {
     await Promise.all([
