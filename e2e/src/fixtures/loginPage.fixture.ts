@@ -1,19 +1,52 @@
+// fixtures/loginPage.fixture.ts (updated)
 import { test as base } from "@playwright/test";
+import { LoginPage } from "../pages/LoginPage";
+import { faker } from "@faker-js/faker";
 
-import LoginPage from "../pages/LoginPage";
+export interface TestUser {
+  userName: string;
+  password: string;
+  
+}
 
-type LoginFixtures = {
-  LoginPage: LoginPage;
-};
-
-export const loginTest = base.extend<LoginFixtures>({
-  LoginPage: async ({ page }, use) => {
+export const loginTest = base.extend<{
+  loginPage: LoginPage;
+  validTestUser: TestUser;
+  invalidPasswordUser: TestUser;
+  randomTestUser: TestUser;
+  emptyFieldsUser: TestUser;
+}>({
+  loginPage: async ({ page }, use) => {
     const loginPage = new LoginPage(page);
-
-    await loginPage.goto();
-
     await use(loginPage);
   },
-});
 
-export { expect } from "@playwright/test";
+  // Use known working credentials - these should match a user you've registered
+  validTestUser: async ({}, use) => {
+    await use({
+      userName: "testuser123", // Replace with actual registered username
+      password: "TestPassword123!" // Replace with actual password
+    });
+  },
+
+  invalidPasswordUser: async ({}, use) => {
+    await use({
+      userName: "testuser123", // Same username as valid user
+      password: "WrongPassword123!" // Different password
+    });
+  },
+
+  randomTestUser: async ({}, use) => {
+    await use({
+      userName: faker.internet.username(),
+      password: faker.internet.password({ length: 10 })
+    });
+  },
+
+  emptyFieldsUser: async ({}, use) => {
+    await use({
+      userName: "",
+      password: ""
+    });
+  }
+});
