@@ -1,139 +1,291 @@
 import { test, expect } from '@playwright/test';
+import { faker } from '@faker-js/faker';
+import prisma from '../../prisma';
 
-test.describe('Web Tables CRUD on demoqa.com', () => {
-  const baseURL = process.env.DEMOQA || 'https://demoqa.com';
+test.describe('Database Table Operations with Faker', () => {
 
-  // Increasing timeout for this test to 60 seconds and adding more debugging
-  test('Add and delete a record in web tables', async ({ page }) => {
-    test.setTimeout(60000);
+  test.beforeEach(async () => {
+    // Clean up test data before each test
+    await prisma.attachment.deleteMany({});
+    await prisma.userPhone.deleteMany({});
+    await prisma.appUserRole.deleteMany({});
+    await prisma.appUser.deleteMany({});
+    await prisma.role.deleteMany({});
+  });
 
-    await page.goto(`${baseURL}/webtables`);
-    await expect(page.locator('#addNewRecordButton')).toBeVisible({ timeout: 15000 });
-    await page.click('#addNewRecordButton');
-    await expect(page.locator('#firstName')).toBeVisible({ timeout: 15000 });
+  test('Add a record to the table and verify it is saved correctly', async () => {
+    const userData = {
+      username: faker.internet.userName(),
+      firstname: faker.person.firstName(),
+      lastname: faker.person.lastName(),
+      password: faker.internet.password(),
+      email: faker.internet.email(),
+      nonlocked: faker.datatype.boolean(),
+      enabled: faker.datatype.boolean(),
+    };
 
-    // Fill all fields carefully and check values
-    await page.fill('#firstName', 'Stephen');
-    await page.fill('#lastName', 'QA');
-    const email = `stephen.qa.${Date.now()}@example.com`;
-    await page.fill('#userEmail', email);
-    await page.fill('#age', '29');
-    await page.fill('#salary', '50000');
-    await page.fill('#department', 'Testing');
+    await test.step('Create user with faker data', async () => {
+      const user = await prisma.appUser.create({
+        data: userData,
+      });
 
-    // Debug: log values before attempting submit
-    const firstNameValue = await page.inputValue('#firstName');
-    const lastNameValue = await page.inputValue('#lastName');
-    const userEmailValue = await page.inputValue('#userEmail');
-    const ageValue = await page.inputValue('#age');
-    const salaryValue = await page.inputValue('#salary');
-    const departmentValue = await page.inputValue('#department');
-    console.log('Form values before submit:', {
-      firstNameValue,
-      lastNameValue,
-      userEmailValue,
-      ageValue,
-      salaryValue,
-      departmentValue
+      // Verify the user was created with correct data
+      expect(user.id).toBeDefined();
+      expect(user.username).toBe(userData.username);
+      expect(user.email).toBe(userData.email);
+      expect(user.firstname).toBe(userData.firstname);
+      expect(user.lastname).toBe(userData.lastname);
     });
 
-    await page.waitForTimeout(400);
+    await test.step('Verify record exists in database', async () => {
+      const foundUser = await prisma.appUser.findUnique({
+        where: { username: userData.username },
+      });
 
-    // Debug: check if submit button is disabled before clicking
-    const submit = page.locator('#submit');
-    const isDisabled = await submit.isDisabled();
-    if (isDisabled) {
-      await page.screenshot({ path: 'submit-disabled.png', fullPage: true });
-      throw new Error('Submit button is disabled. Check field values and screenshot.');
-    }
-
-    await page.screenshot({ path: 'before-submit.png', fullPage: true });
-    await submit.click();
-
-    await expect(page.locator('.rt-tbody')).toContainText(email, { timeout: 20000 });
-
-    const row = page.locator('.rt-tbody .rt-tr-group').filter({ hasText: email });
-    await expect(row).toBeVisible({ timeout: 20000 });
-
-    await page.screenshot({ path: 'before-delete.png', fullPage: true });
-
-    await row.locator('[title="Delete"]').click();
-
-    await expect(page.locator('.rt-tbody')).not.toContainText(email, { timeout: 10000 });
-
-    await page.screenshot({ path: 'after-delete.png', fullPage: true });
+      expect(foundUser).not.toBeNull();
+      expect(foundUser?.email).toBe(userData.email);
+    });
   });
 
-  test('Search for a record in web tables', async ({ page }) => {
-    await page.goto(`${baseURL}/webtables`);
-    await page.fill('#searchBox', 'Cierra');
-    await expect(page.locator('.rt-tbody')).toContainText('Cierra');
+  test('Delete a record and verify it has disappeared', async () => {
+    const userData = {
+      username: faker.internet.userName(),
+      firstname: faker.person.firstName(),
+      lastname: faker.person.lastName(),
+      password: faker.internet.password(),
+      email: faker.internet.email(),
+      nonlocked: true,
+      enabled: true,
+    };
+
+    let userId: number;
+
+    await test.step('Create user first', async () => {
+      const user = await prisma.appUser.create({
+        data: userData,
+      });
+      userId = user.id;
+
+      // Verify user exists
+      const foundUser = await prisma.appUser.findUnique({
+        where: { id: userId },
+      });
+      expect(foundUser).not.toBeNull();
+    });
+
+    await test.step('Delete the user', async () => {
+      await prisma.appUser.delete({
+        where: { id: userId },
+      });
+    });
+
+    await test.step('Verify user no longer exists', async () => {
+      const deletedUser = await prisma.appUser.findUnique({
+        where: { id: userId },
+      });
+      expect(deletedUser).toBeNull();
+    });
   });
 
-  test('Edit first record in web tables', async ({ page }) => {
-    await page.goto(`${baseURL}/webtables`);
-    await page.click('[title="Edit"]');
-    await page.fill('#firstName', 'EditedName');
-    await page.click('#submit');
-    await expect(page.locator('.rt-tbody')).toContainText('EditedName');
+  test('Create complete user profile with all related data', async () => {
+    const userData = {
+      username: faker.internet.userName(),
+      firstname: faker.person.firstName(),
+      lastname: faker.person.lastName(),
+      password: faker.internet.password(),
+      email: faker.internet.email(),
+      nonlocked: true,
+      enabled: true,
+    };
+
+    const roleData = {
+      name: faker.person.jobType(),
+      description: faker.person.jobDescriptor(),
+      is_disabled: false,
+    };
+
+    const phoneData = {
+      phone_country_id: faker.number.int({ min: 1, max: 999 }),
+      phone: faker.phone.number(),
+      order_index: 1,
+    };
+
+    const attachmentData = {
+      filename: faker.system.fileName(),
+      path: faker.system.filePath(),
+    };
+
+    let userId: number;
+    let roleId: number;
+
+    await test.step('Create user', async () => {
+      const user = await prisma.appUser.create({
+        data: userData,
+      });
+      userId = user.id;
+      expect(user.username).toBe(userData.username);
+    });
+
+    await test.step('Create role', async () => {
+      const role = await prisma.role.create({
+        data: roleData,
+      });
+      roleId = role.id;
+      expect(role.name).toBe(roleData.name);
+    });
+
+    await test.step('Create user-role relationship', async () => {
+      const userRole = await prisma.appUserRole.create({
+        data: {
+          appuser_id: userId,
+          role_id: roleId,
+        },
+      });
+      expect(userRole.appuser_id).toBe(userId);
+      expect(userRole.role_id).toBe(roleId);
+    });
+
+    await test.step('Create phone number', async () => {
+      const phone = await prisma.userPhone.create({
+        data: {
+          user_id: userId,
+          ...phoneData,
+        },
+      });
+      expect(phone.phone).toBe(phoneData.phone);
+      expect(phone.user_id).toBe(userId);
+    });
+
+    await test.step('Create attachment', async () => {
+      const attachment = await prisma.attachment.create({
+        data: {
+          userId: userId,
+          ...attachmentData,
+        },
+      });
+      expect(attachment.filename).toBe(attachmentData.filename);
+      expect(attachment.userId).toBe(userId);
+    });
+
+    await test.step('Verify all relationships exist', async () => {
+      const userWithRelations = await prisma.appUser.findUnique({
+        where: { id: userId },
+        include: {
+          roles: {
+            include: {
+              Role: true,
+            },
+          },
+          phones: true,
+          attachments: true,
+        },
+      });
+
+      expect(userWithRelations).not.toBeNull();
+      expect(userWithRelations?.roles?.length).toBe(1);
+      expect(userWithRelations?.roles?.[0]?.Role?.name).toBe(roleData.name);
+      expect(userWithRelations?.phones?.length).toBe(1);
+      expect(userWithRelations?.phones?.[0]?.phone).toBe(phoneData.phone);
+      expect(userWithRelations?.attachments?.length).toBe(1);
+      expect(userWithRelations?.attachments?.[0]?.filename).toBe(attachmentData.filename);
+    });
+
   });
 
-  test('Should show validation error if required fields are empty', async ({ page }) => {
-    await page.goto(`${baseURL}/webtables`);
-    await page.click('#addNewRecordButton');
-    await page.click('#submit');
-    await expect(page.locator('.modal-content')).toBeVisible();
-  });
+  test('Bulk create users and verify all are saved', async () => {
+    const usersData = Array.from({ length: 5 }, () => ({
+      username: faker.internet.userName(),
+      firstname: faker.person.firstName(),
+      lastname: faker.person.lastName(),
+      password: faker.internet.password(),
+      email: faker.internet.email(),
+      nonlocked: faker.datatype.boolean(),
+      enabled: faker.datatype.boolean(),
+    }));
 
-  // More robust: Add delays, increase timeouts, and avoid screenshots in loop to prevent further timeouts
-  test('Add multiple records and verify each', async ({ page }) => {
-    test.setTimeout(90000); // Increase overall timeout for this test
+    let createdUsers: { user: any, userData: any }[] = [];
 
-    await page.goto(`${baseURL}/webtables`);
-    for (let i = 0; i < 2; i++) {
-      await page.click('#addNewRecordButton');
-      await expect(page.locator('#firstName')).toBeVisible({ timeout: 20000 });
+    await test.step('Create multiple users', async () => {
+      // Track both user data and created user
+      createdUsers = await Promise.all(
+        usersData.map(async (userData) => {
+          const user = await prisma.appUser.create({ data: userData });
+          return { user, userData }; // Return both created user and original data
+        })
+      );
 
-      // Use a truly unique email, allow for clock to tick
-      const uniqueEmail = `multi${i}.${Date.now()}@example.com`;
+      expect(createdUsers).toHaveLength(5);
+      createdUsers.forEach(({ user, userData }) => {
+        expect(user.username).toBe(userData.username);
+        expect(user.email).toBe(userData.email);
+      });
+    });
 
-      await page.fill('#firstName', `User${i}`);
-      await page.fill('#lastName', 'Multi');
-      await page.fill('#userEmail', uniqueEmail);
-      await page.fill('#age', `${20 + i}`);
-      await page.fill('#salary', `${10000 + i * 1000}`);
-      await page.fill('#department', 'Batch');
+    await test.step('Verify all users exist in database', async () => {
+      const allUsers = await prisma.appUser.findMany();
+      expect(allUsers).toHaveLength(5);
 
-      // Debug: log form values
-      const filled = {
-        firstName: await page.inputValue('#firstName'),
-        lastName: await page.inputValue('#lastName'),
-        userEmail: await page.inputValue('#userEmail'),
-        age: await page.inputValue('#age'),
-        salary: await page.inputValue('#salary'),
-        department: await page.inputValue('#department'),
-      };
-      console.log(`Record #${i}:`, filled);
-
-      // Check if submit is enabled
-      const submit = page.locator('#submit');
-      const isDisabled = await submit.isDisabled();
-      if (isDisabled) {
-        // Only log, skip screenshot to avoid screenshot timeouts
-        console.log(`Submit button is disabled for record #${i}.`);
-        throw new Error(`Submit button is disabled for record #${i}.`);
+      // Verify each user exists
+      for (const { userData } of createdUsers) {
+        const foundUser = await prisma.appUser.findUnique({
+          where: { username: userData.username },
+        });
+        expect(foundUser).not.toBeNull();
+        expect(foundUser?.email).toBe(userData.email);
       }
+    });
+  });
 
-      await submit.click();
+  test('Update user record and verify changes persist', async () => {
+    const originalData = {
+      username: faker.internet.userName(),
+      firstname: faker.person.firstName(),
+      lastname: faker.person.lastName(),
+      password: faker.internet.password(),
+      email: faker.internet.email(),
+      nonlocked: true,
+      enabled: true,
+    };
 
-      // Wait for the modal to close (form disappears)
-      await expect(page.locator('#firstName')).toBeHidden({ timeout: 20000 });
+    const updatedData = {
+      firstname: faker.person.firstName(),
+      lastname: faker.person.lastName(),
+      email: faker.internet.email(),
+    };
 
-      // Wait for the new record to appear in the table
-      await expect(page.locator('.rt-tbody')).toContainText(uniqueEmail, { timeout: 30000 });
+    let userId: number;
 
-      // Add a brief pause between iterations to ensure DOM settles and time advances for unique emails
-      await page.waitForTimeout(1200);
-    }
+    await test.step('Create user', async () => {
+      const user = await prisma.appUser.create({
+        data: originalData,
+      });
+      userId = user.id;
+    });
+
+    await test.step('Update user data', async () => {
+      const updatedUser = await prisma.appUser.update({
+        where: { id: userId },
+        data: updatedData,
+      });
+
+      expect(updatedUser.firstname).toBe(updatedData.firstname);
+      expect(updatedUser.lastname).toBe(updatedData.lastname);
+      expect(updatedUser.email).toBe(updatedData.email);
+      expect(updatedUser.username).toBe(originalData.username); // Should remain unchanged
+    });
+
+    await test.step('Verify changes persist in database', async () => {
+      const foundUser = await prisma.appUser.findUnique({
+        where: { id: userId },
+      });
+
+      expect(foundUser?.firstname).toBe(updatedData.firstname);
+      expect(foundUser?.lastname).toBe(updatedData.lastname);
+      expect(foundUser?.email).toBe(updatedData.email);
+    });
+  });
+
+  test.afterAll(async () => {
+    await prisma.$disconnect();
   });
 });

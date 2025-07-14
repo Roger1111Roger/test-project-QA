@@ -4,6 +4,7 @@ import RegisterPage from "../pages/RegisterPage";
 
 interface RegisterFixtures {
   registerPage: RegisterPage;
+  debugRegisterPage: RegisterPage; // For debugging specific tests
   testUser: {
     firstName: string;
     lastName: string;
@@ -13,8 +14,20 @@ interface RegisterFixtures {
 }
 
 export const registerTest = base.extend<RegisterFixtures>({
+  //PERFORMANCE OPTIMIZED - Minimal attachments by default
   registerPage: async ({ page }, use) => {
-    await use(new RegisterPage(page));
+    const registerPage = new RegisterPage(page);
+    // Use minimal mode for faster execution
+    registerPage.enableMinimalMode();
+    await use(registerPage);
+  },
+
+  // DEBUG MODE - Enable when you need full debugging
+  debugRegisterPage: async ({ page }, use) => {
+    const registerPage = new RegisterPage(page);
+    // Enable debug mode for specific tests that need detailed attachments
+    registerPage.enableDebugMode();
+    await use(registerPage);
   },
 
   testUser: async ({}, use) => {
@@ -39,7 +52,8 @@ function generateValidPassword(): string {
 
 function generateUniqueUsername(): string {
   return (
-    faker.internet.username().replace(/[^a-zA-Z0-9]/g, "") + Date.now()
+    faker.internet.userName().replace(/[^a-zA-Z0-9]/g, "") +
+    Date.now()
   );
 }
 

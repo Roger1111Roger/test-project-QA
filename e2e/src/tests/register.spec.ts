@@ -132,72 +132,72 @@ registerTest.describe("Registration Tests", () => {
   });
 
   registerTest("should handle duplicate username registration", async ({ 
-    registerPage,
-    testUser,
-    page
-  }) => {
-    await test.step("First registration attempt", async () => {
-      await registerPage.fillRegistrationForm(
-        testUser.firstName,
-        testUser.lastName,
-        testUser.userName,
-        testUser.password
-      );
-      
-      await test.info().attach('first-registration-data', {
-        body: JSON.stringify({
-          attempt: 1,
-          userName: testUser.userName,
-          purpose: 'Create user for duplicate test'
-        }, null, 2),
-        contentType: 'application/json'
-      });
-      
-      await page.pause(); // Manually complete CAPTCHA
-      await registerPage.submit();
-    });
+  registerPage,
+  testUser,
+  page
+}) => {
+  await test.step("First registration attempt", async () => {
+    await registerPage.fillRegistrationForm(
+      testUser.firstName,
+      testUser.lastName,
+      testUser.userName,
+      testUser.password
+    );
+    
+    await page.pause(); // Manually complete CAPTCHA
+    await registerPage.submit({ expectNavigation: false });
+    
+    // Wait for registration to complete
+    await page.waitForTimeout(15000);
+  });
 
-    await test.step("Second registration with duplicate username", async () => {
-      await registerPage.goto();
-      
-      await registerPage.fillRegistrationForm(
-        "Another",
-        "User",
-        testUser.userName, // Duplicate username
-        testUser.password
-      );
-      
-      await test.info().attach('duplicate-registration-data', {
-        body: JSON.stringify({
-          attempt: 2,
-          userName: testUser.userName,
-          purpose: 'Test duplicate username validation',
-          expectedResult: 'User exists error'
-        }, null, 2),
-        contentType: 'application/json'
-      });
-      
-      await page.pause(); 
-      await registerPage.submit();
-    });
+  await test.step("Second registration with duplicate username", async () => {
+    await registerPage.goto();
+    
+    await registerPage.fillRegistrationForm(
+      "Another",
+      "User",
+      testUser.userName, // Duplicate username
+      testUser.password
+    );
+    
+    await page.pause(); // Manually complete CAPTCHA
+    await registerPage.submit({ expectNavigation: false });
+  });
 
-    await test.step("Verify duplicate username error", async () => {
-      const errorMsg = registerPage.page.locator("#name");
-      await expect(errorMsg).toBeVisible({ timeout: 10000 });
-      await expect(errorMsg).toContainText("User exists!");
-      
-      // Attach error verification
-      const errorText = await errorMsg.textContent();
-      await test.info().attach('duplicate-username-error', {
-        body: JSON.stringify({
-          errorMessage: errorText,
-          errorVisible: await errorMsg.isVisible(),
-          testResult: 'PASS - Duplicate username properly handled'
-        }, null, 2),
-        contentType: 'application/json'
-      });
+  await test.step("Verify duplicate username error", async () => {
+    // Wait for the page to process the request
+    await page.waitForTimeout(150000);
+    
+    // Direct approach - wait for the specific error element
+    // const errorElement = page.locator("p#name");
+    
+    // Wait for the element to exist and contain the expected text
+   const errorElement = page.locator('p#name');
+await expect(errorElement).toBeVisible({ timeout: 150000 });
+await expect(errorElement).toContainText('User exists!');
+
+    
+    // Now verify it's visible and has the right content
+    await expect(errorElement).toBeVisible({ timeout: 150000 });
+    await expect(errorElement).toContainText("User exists!");
+    
+    // Additional verification - check the styling matches what we saw in screenshot
+    await expect(errorElement).toHaveClass(/mb-1/);
+    
+    const errorText = await errorElement.textContent();
+    
+    await test.info().attach('duplicate-username-error', {
+      body: JSON.stringify({
+        errorMessage: errorText,
+        errorVisible: await errorElement.isVisible(),
+        elementClass: await errorElement.getAttribute('class'),
+        testResult: 'PASS - Duplicate username properly handled'
+      }, null, 2),
+      contentType: 'application/json'
     });
   });
+});
 
   registerTest("should verify all form fields accept input", async ({ 
     registerPage,

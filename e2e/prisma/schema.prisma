@@ -14,7 +14,7 @@ model AppUser {
     firstname                  String
     lastname                   String
     password                   String
-    email                      String
+    email                      String   @unique
     nonlocked                  Boolean
     enabled                    Boolean
     last_time_password_updated DateTime @default("1970-01-01T00:00:00.000Z")
@@ -25,28 +25,29 @@ model AppUser {
     phones      UserPhone[]
     attachments Attachment[]
 
-    @@map("AppUser")
+    @@map("appuser")
 }
 
 model Role {
     id          Int     @id @default(autoincrement())
     name        String  @unique
-    description String
+    description String?
     is_disabled Boolean @default(false)
 
     appUsers AppUserRole[]
 
-    @@map("Role")
+    @@map("role")
 }
 
 model AppUserRole {
     appuser_id Int
     role_id    Int
-    AppUser    AppUser @relation(fields: [appuser_id], references: [id])
-    Role       Role    @relation(fields: [role_id], references: [id])
+
+    AppUser AppUser @relation(fields: [appuser_id], references: [id])
+    Role    Role    @relation(fields: [role_id], references: [id])
 
     @@id([appuser_id, role_id])
-    @@map("AppUserRole")
+    @@map("appuser_role")
 }
 
 model UserPhone {
@@ -62,11 +63,12 @@ model UserPhone {
 }
 
 model Attachment {
-    id       Int     @id @default(autoincrement())
+    id       Int    @id @default(autoincrement())
     filename String
     path     String
     userId   Int
-    user     AppUser @relation(fields: [userId], references: [id])
+
+    user AppUser @relation(fields: [userId], references: [id])
 
     @@map("Attachment")
 }

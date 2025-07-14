@@ -31,14 +31,14 @@ export const loginTest = base.extend<{
 
   invalidPasswordUser: async ({}, use) => {
     await use({
-      userName: "testuser123", // Same username as valid user
+      userName: "testuser123", 
       password: "WrongPassword123!" // Different password
     });
   },
 
   randomTestUser: async ({}, use) => {
     await use({
-      userName: faker.internet.username(),
+      userName: faker.internet.userName(),
       password: faker.internet.password({ length: 10 })
     });
   },
