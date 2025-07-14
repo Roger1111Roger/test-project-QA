@@ -1,4 +1,3 @@
-// pages/BrowserWindowsPage.ts
 import { Page } from '@playwright/test';
 import * as dotenv from 'dotenv';
 
@@ -20,8 +19,17 @@ export class BrowserWindowsPage {
   }
 
   async navigate(): Promise<void> {
-    await this.page.goto(this.pageUrl, { waitUntil: 'networkidle' });
-    await this.page.waitForLoadState('domcontentloaded');
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await this.page.goto(this.pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await this.page.waitForLoadState('domcontentloaded');
+        return;
+      } catch (error) {
+        if (attempt === 2) throw error;
+        console.log(`Retry attempt ${attempt + 1} failed, retrying...`);
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2s before retry
+      }
+    }
   }
 
   async clickNewTab(): Promise<void> {

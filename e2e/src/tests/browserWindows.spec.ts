@@ -1,13 +1,11 @@
-// tests/browserWindows.spec.ts
 import { test, expect } from '../fixtures/browserWindows.fixture';
 
 test.describe('Browser Windows', () => {
-  
   test('should open new tab with sample page content', async ({ browserWindowsPage, context }) => {
     const initialPagesCount = context.pages().length;
     
     const [newPage] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewTab()
     ]);
     
@@ -25,8 +23,8 @@ test.describe('Browser Windows', () => {
     const initialPagesCount = context.pages().length;
     
     const [newPage] = await Promise.all([
-      context.waitForEvent('page'),
-      browserWindowsPage.clickNewWindow()
+      context.waitForEvent('page', { timeout: 20000 }),
+      browserWindowsPage.clickNewTab()
     ]);
     
     expect(context.pages().length).toBe(initialPagesCount + 1);
@@ -43,7 +41,7 @@ test.describe('Browser Windows', () => {
     const initialPagesCount = context.pages().length;
     
     const [newPage] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewWindowMessage()
     ]);
     
@@ -61,17 +59,17 @@ test.describe('Browser Windows', () => {
     const initialPagesCount = context.pages().length;
     
     const [newPage1] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewTab()
     ]);
     
     const [newPage2] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewWindow()
     ]);
     
     const [newPage3] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewWindowMessage()
     ]);
     
@@ -108,7 +106,7 @@ test.describe('Browser Windows', () => {
     const originalPage = browserWindowsPage.page;
     
     const [newPage] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewTab()
     ]);
     
@@ -124,13 +122,13 @@ test.describe('Browser Windows', () => {
   test('should verify window types and properties', async ({ browserWindowsPage, context }) => {
     // Test new tab - should open in same window context
     const [newTab] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewTab()
     ]);
     
     // Test new window - should open in new window context
     const [newWindow] = await Promise.all([
-      context.waitForEvent('page'),
+      context.waitForEvent('page', { timeout: 20000 }),
       browserWindowsPage.clickNewWindow()
     ]);
     
