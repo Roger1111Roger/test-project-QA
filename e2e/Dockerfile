@@ -1,5 +1,5 @@
 # Use the official Playwright image with Node.js 20
-FROM mcr.microsoft.com/playwright:latest
+FROM mcr.microsoft.com/playwright:v1.54.1-focal
 
 # Set working directory
 WORKDIR /app
@@ -10,28 +10,45 @@ COPY package*.json ./
 # Install dependencies
 RUN npm ci
 
+# Copy prisma schema first (for better Docker layer caching)
+COPY prisma ./prisma/
+
+# Generate Prisma client
+RUN npm run db:generate
+
 # Copy the rest of the application code
 COPY . .
 
-# Generate Prisma client (only if necessary)
-RUN npm run db:generate
-
-# Install Playwright browsers only if not already installed
-RUN [ -d "/ms-playwright" ] || npx playwright install
+# Install Playwright browsers
+RUN npx playwright install --with-deps
 
 # Set environment variables
 ENV CI=true
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 ENV NODE_ENV=production
 
-# Create reports and results directories and add a non-root user
+# Create directories for database, reports and results
+RUN mkdir -p test-results playwright-report
+
+# Create non-root user for security
 RUN groupadd -r playwright && \
     useradd -r -g playwright playwright && \
-    mkdir -p test-results playwright-report && \
     chown -R playwright:playwright /app
 
-# Switch to non-root user for security
+# Switch to non-root user
 USER playwright
 
-# Default command to run tests
-CMD ["npm", "test"]
+# Create a startup script
+RUN echo '#!/bin/bash' > /app/start-tests.sh && \
+    echo 'echo "Initializing database..."' >> /app/start-tests.sh && \
+    echo 'npm run init:db' >> /app/start-tests.sh && \
+    echo 'echo "Running tests..."' >> /app/start-tests.sh && \
+    echo 'npm test' >> /app/start-tests.sh && \
+    chmod +x /app/start-tests.sh
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD npx playwright --version || exit 1
+
+# Default command to initialize DB and run tests
+CMD ["/app/start-tests.sh"]
