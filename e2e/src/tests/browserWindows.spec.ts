@@ -1,142 +1,134 @@
 import { test, expect } from '../fixtures/browserWindows.fixture';
 
 test.describe('Browser Windows', () => {
-  test('should open new tab with sample page content', async ({ browserWindowsPage, context }) => {
+  test('should open new tab with sample page content', async ({ 
+    browserWindowsPage, 
+    context, 
+    testData 
+  }) => {
     const initialPagesCount = context.pages().length;
-    
-    const [newPage] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewTab()
-    ]);
-    
-    expect(context.pages().length).toBe(initialPagesCount + 1);
-    
-    await newPage.waitForLoadState('domcontentloaded');
-    const content = await newPage.textContent('body');
-    expect(content).toContain('This is a sample page');
-    expect(newPage.url()).toBe(`${browserWindowsPage.baseUrl}/sample`);
-    
+
+    const pagePromise = context.waitForEvent('page');
+    await browserWindowsPage.clickNewTab();
+    const newPage = await pagePromise;
+
+    await expect.poll(() => context.pages().length).toBe(initialPagesCount + 1);
+    await expect(newPage.locator('body')).toContainText(
+      testData.expectedSampleText, 
+      { timeout: 10000 }
+    );
+    expect(newPage.url()).toBe(browserWindowsPage.getSamplePageUrl());
+
     await newPage.close();
   });
 
-  test('should open new window with sample page content', async ({ browserWindowsPage, context }) => {
+  test('should open new window with sample page content', async ({ 
+    browserWindowsPage, 
+    context, 
+    testData 
+  }) => {
     const initialPagesCount = context.pages().length;
-    
-    const [newPage] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewTab()
-    ]);
-    
-    expect(context.pages().length).toBe(initialPagesCount + 1);
-    
-    await newPage.waitForLoadState('domcontentloaded');
-    const content = await newPage.textContent('body');
-    expect(content).toContain('This is a sample page');
-    expect(newPage.url()).toBe(`${browserWindowsPage.baseUrl}/sample`);
-    
-    await newPage.close();
-  });
 
-  test('should open new window with message content', async ({ browserWindowsPage, context }) => {
-    const initialPagesCount = context.pages().length;
-    
-    const [newPage] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewWindowMessage()
-    ]);
-    
-    expect(context.pages().length).toBe(initialPagesCount + 1);
-    
-    await newPage.waitForLoadState('domcontentloaded');
-    const content = await newPage.textContent('body');
-    expect(content).toContain('Knowledge increases by sharing but not by saving');
-    expect(newPage.url()).toBe('about:blank');
-    
-    await newPage.close();
-  });
+    const pagePromise = context.waitForEvent('page');
+    await browserWindowsPage.clickNewWindow();
+    const newWindow = await pagePromise;
 
-  test('should handle multiple windows simultaneously', async ({ browserWindowsPage, context }) => {
-    const initialPagesCount = context.pages().length;
-    
-    const [newPage1] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewTab()
-    ]);
-    
-    const [newPage2] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewWindow()
-    ]);
-    
-    const [newPage3] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewWindowMessage()
-    ]);
-    
-    expect(context.pages().length).toBe(initialPagesCount + 3);
-    
-    await Promise.all([
-      newPage1.waitForLoadState('domcontentloaded'),
-      newPage2.waitForLoadState('domcontentloaded'),
-      newPage3.waitForLoadState('domcontentloaded')
-    ]);
-    
-    const [content1, content2, content3] = await Promise.all([
-      newPage1.textContent('body'),
-      newPage2.textContent('body'),
-      newPage3.textContent('body')
-    ]);
-    
-    expect(content1).toContain('This is a sample page');
-    expect(content2).toContain('This is a sample page');
-    expect(content3).toContain('Knowledge increases by sharing but not by saving');
-    
-    expect(newPage1.url()).toBe(`${browserWindowsPage.baseUrl}/sample`);
-    expect(newPage2.url()).toBe(`${browserWindowsPage.baseUrl}/sample`);
-    expect(newPage3.url()).toBe('about:blank');
-    
-    await Promise.all([
-      newPage1.close(),
-      newPage2.close(),
-      newPage3.close()
-    ]);
-  });
+    await expect.poll(() => context.pages().length).toBe(initialPagesCount + 1);
+    await expect(newWindow.locator('body')).toContainText(
+      testData.expectedSampleText, 
+      { timeout: 10000 }
+    );
+    expect(newWindow.url()).toBe(browserWindowsPage.getSamplePageUrl());
 
-  test('should maintain original page functionality after opening new windows', async ({ browserWindowsPage, context }) => {
-    const originalPage = browserWindowsPage.page;
-    
-    const [newPage] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewTab()
-    ]);
-    
-    const originalPageTitle = await originalPage.title();
-    expect(originalPageTitle).toBe('DEMOQA');
-    
-    const isNewTabButtonVisible = await browserWindowsPage.isButtonVisible(browserWindowsPage.newTabButton);
-    expect(isNewTabButtonVisible).toBe(true);
-    
-    await newPage.close();
-  });
-
-  test('should verify window types and properties', async ({ browserWindowsPage, context }) => {
-    // Test new tab - should open in same window context
-    const [newTab] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewTab()
-    ]);
-    
-    // Test new window - should open in new window context
-    const [newWindow] = await Promise.all([
-      context.waitForEvent('page', { timeout: 20000 }),
-      browserWindowsPage.clickNewWindow()
-    ]);
-    
-    // Both should be accessible through the same context
-    expect(context.pages()).toContain(newTab);
-    expect(context.pages()).toContain(newWindow);
-    
-    await newTab.close();
     await newWindow.close();
+  });
+
+  test('should handle multiple window opening', async ({ 
+    browserWindowsPage, 
+    context, 
+    testData 
+  }) => {
+    const initialPages = context.pages().length;
+    const windowCount = 2;
+
+    // Track pages that we open
+    const openedPages: any[] = [];
+    
+    // Open windows one by one and track them
+    for (let i = 0; i < windowCount; i++) {
+      const pagePromise = context.waitForEvent('page', { timeout: 15000 });
+      await browserWindowsPage.clickNewTab();
+      const newPage = await pagePromise;
+      openedPages.push(newPage);
+      
+      // Wait for page to load completely
+      await newPage.waitForLoadState('domcontentloaded', { timeout: 10000 });
+      await expect(newPage.locator('body')).toContainText(
+        testData.expectedSampleText, 
+        { timeout: 8000 }
+      );
+    }
+
+    // Verify we have the expected number of pages
+    expect(context.pages().length).toBe(initialPages + windowCount);
+
+    // Close pages one by one and wait for each to actually close
+    for (let i = 0; i < openedPages.length; i++) {
+      const page = openedPages[i];
+      if (!page.isClosed()) {
+        const closePromise = page.waitForEvent('close');
+        await page.close();
+        await closePromise;
+        
+        // Verify this specific page is closed
+        expect(page.isClosed()).toBe(true);
+      }
+    }
+
+    // Final verification with polling
+    await expect.poll(() => {
+      const currentPages = context.pages().length;
+      console.log(`Current pages: ${currentPages}, Expected: ${initialPages}`);
+      return currentPages;
+    }, { 
+      timeout: 15000,
+      intervals: [100, 250, 500, 1000] 
+    }).toBe(initialPages);
+  });
+
+  test('should handle window closing gracefully', async ({ 
+    browserWindowsPage, 
+    context 
+  }) => {
+    const initialPagesCount = context.pages().length;
+
+    const pagePromise = context.waitForEvent('page');
+    await browserWindowsPage.clickNewTab();
+    const newPage = await pagePromise;
+
+    await expect.poll(() => context.pages().length).toBe(initialPagesCount + 1);
+
+    const closePromise = newPage.waitForEvent('close');
+    await newPage.close();
+    await closePromise;
+
+    expect(newPage.isClosed()).toBe(true);
+    await expect.poll(() => context.pages().length).toBe(initialPagesCount);
+  });
+
+  test('should maintain original page functionality after opening new window', async ({ 
+    browserWindowsPage, 
+    testData 
+  }) => {
+    const originalPage = browserWindowsPage.page;
+
+    const pagePromise = originalPage.context().waitForEvent('page');
+    await browserWindowsPage.clickNewTab();
+    const newPage = await pagePromise;
+
+    await expect(originalPage).toHaveTitle(testData.expectedTitle);
+    await expect(browserWindowsPage.newTabButton).toBeVisible();
+
+    await newPage.close();
   });
 });

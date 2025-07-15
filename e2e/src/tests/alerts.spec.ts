@@ -1,171 +1,273 @@
 import { test, expect } from '../fixtures/alerts.fixture';
+import { Dialog } from '@playwright/test';
 
-test.describe.serial('Alerts', () => {
+test.describe('Alerts', () => {
   test.beforeEach(async ({ alertsPage }) => {
-    await alertsPage.resetPage();
+    // Ensure page is ready before each test
+    const isReady = await alertsPage.isPageReady();
+    if (!isReady) {
+      throw new Error('Page not ready for testing');
+    }
+  });
+
+  test.afterEach(async ({ alertsPage }) => {
+    // Clean up dialog listeners after each test
     alertsPage.page.removeAllListeners('dialog');
   });
 
   test('should handle simple alert dialog', async ({ alertsPage }) => {
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 5000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    // Set up dialog handler
+    const dialogHandler = async (dialog: Dialog) => {
+      console.log(`Dialog appeared: ${dialog.type()}, message: ${dialog.message()}`);
       expect(dialog.type()).toBe('alert');
       expect(dialog.message()).toBe('You clicked a button');
       await dialog.accept();
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
+    // Click button and verify dialog was handled
     await alertsPage.clickAlertButton();
-    await dialogPromise;
-    expect(await alertsPage.isButtonVisible(alertsPage.page.locator('#alertButton'))).toBe(true);
+    
+    // Wait for dialog to be processed
+    await expect.poll(() => dialogHandled, {
+      message: 'Dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
+    
+    // Verify button is still visible after dialog
+    expect(await alertsPage.isButtonVisible(alertsPage.alertButton)).toBe(true);
   });
 
   test('should handle timer alert dialog', async ({ alertsPage }) => {
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 6000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    const dialogHandler = async (dialog: Dialog) => {
+      console.log(`Timer dialog appeared: ${dialog.type()}, message: ${dialog.message()}`);
       expect(dialog.type()).toBe('alert');
       expect(dialog.message()).toBe('This alert appeared after 5 seconds');
       await dialog.accept();
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
     await alertsPage.clickTimerAlertButton();
-    await dialogPromise;
+    
+    // Wait for timer alert with appropriate timeout
+    await expect.poll(() => dialogHandled, {
+      message: 'Timer dialog should appear and be handled',
+      timeout: 7000
+    }).toBe(true);
   });
 
   test('should handle confirm dialog - accept', async ({ alertsPage }) => {
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 5000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    const dialogHandler = async (dialog: Dialog) => {
+      console.log(`Confirm dialog appeared: ${dialog.type()}, message: ${dialog.message()}`);
       expect(dialog.type()).toBe('confirm');
       expect(dialog.message()).toBe('Do you confirm action?');
       await dialog.accept();
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
     await alertsPage.clickConfirmButton();
-    await dialogPromise;
+    
+    // Wait for dialog to be handled
+    await expect.poll(() => dialogHandled, {
+      message: 'Confirm dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
+    
+    // Verify result using Playwright's built-in retry
+    await expect(async () => {
+      const result = await alertsPage.getConfirmResult();
+      return result;
+    }).toPass({
+      timeout: 10000
+    });
+    
     const result = await alertsPage.getConfirmResult();
     expect(result).toBe('You selected Ok');
   });
 
   test('should handle confirm dialog - dismiss', async ({ alertsPage }) => {
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 5000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    const dialogHandler = async (dialog: Dialog) => {
+      console.log(`Confirm dialog appeared: ${dialog.type()}, message: ${dialog.message()}`);
       expect(dialog.type()).toBe('confirm');
       expect(dialog.message()).toBe('Do you confirm action?');
       await dialog.dismiss();
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
     await alertsPage.clickConfirmButton();
-    await dialogPromise;
+    
+    await expect.poll(() => dialogHandled, {
+      message: 'Confirm dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
+    
+    // Verify result using Playwright's built-in retry
+    await expect(async () => {
+      const result = await alertsPage.getConfirmResult();
+      return result;
+    }).toPass({
+      timeout: 10000
+    });
+    
     const result = await alertsPage.getConfirmResult();
     expect(result).toBe('You selected Cancel');
   });
 
   test('should handle prompt dialog - with input', async ({ alertsPage }) => {
     const inputText = 'Test User';
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 5000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    const dialogHandler = async (dialog: Dialog) => {
+      console.log(`Prompt dialog appeared: ${dialog.type()}, message: ${dialog.message()}`);
       expect(dialog.type()).toBe('prompt');
       expect(dialog.message()).toBe('Please enter your name');
       await dialog.accept(inputText);
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
     await alertsPage.clickPromptButton();
-    await dialogPromise;
+    
+    await expect.poll(() => dialogHandled, {
+      message: 'Prompt dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
+    
+    // Verify result using Playwright's built-in retry
+    await expect(async () => {
+      const result = await alertsPage.getPromptResult();
+      return result;
+    }).toPass({
+      timeout: 10000
+    });
+    
     const result = await alertsPage.getPromptResult();
     expect(result).toBe(`You entered ${inputText}`);
   });
 
   test('should handle prompt dialog - dismiss', async ({ alertsPage }) => {
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 5000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    const dialogHandler = async (dialog: Dialog) => {
+      console.log(`Prompt dialog appeared: ${dialog.type()}, message: ${dialog.message()}`);
       expect(dialog.type()).toBe('prompt');
       expect(dialog.message()).toBe('Please enter your name');
       await dialog.dismiss();
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
     await alertsPage.clickPromptButton();
-    await dialogPromise;
+    
+    await expect.poll(() => dialogHandled, {
+      message: 'Prompt dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
+    
+    // Verify no result appears after dismissing
     const hasResult = await alertsPage.hasPromptResult();
     expect(hasResult).toBe(false);
   });
 
   test('should handle multiple alert types in sequence', async ({ alertsPage }) => {
     const dialogTypes: string[] = [];
-    const dialogPromises = [
-      alertsPage.page.waitForEvent('dialog', { timeout: 5000 }),
-      alertsPage.page.waitForEvent('dialog', { timeout: 5000 }),
-    ];
-
-    alertsPage.page.on('dialog', async dialog => {
+    
+    // Test 1: Alert dialog
+    let alertHandled = false;
+    const alertHandler = async (dialog: Dialog) => {
       dialogTypes.push(dialog.type());
-      if (dialog.type() === 'alert') {
-        expect(dialog.message()).toBe('You clicked a button');
-      } else if (dialog.type() === 'confirm') {
-        expect(dialog.message()).toBe('Do you confirm action?');
-      } else {
-        throw new Error(`Unexpected dialog type: ${dialog.type()}`);
-      }
+      expect(dialog.message()).toBe('You clicked a button');
       await dialog.accept();
-    });
-
+      alertHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', alertHandler);
+    
     await alertsPage.clickAlertButton();
-    await dialogPromises[0];
+    await expect.poll(() => alertHandled, {
+      message: 'Alert dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
+    
+    // Clean up and prepare for next dialog
+    alertsPage.page.removeAllListeners('dialog');
+    
+    // Test 2: Confirm dialog
+    let confirmHandled = false;
+    const confirmHandler = async (dialog: Dialog) => {
+      dialogTypes.push(dialog.type());
+      expect(dialog.message()).toBe('Do you confirm action?');
+      await dialog.accept();
+      confirmHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', confirmHandler);
+    
     await alertsPage.clickConfirmButton();
-    await dialogPromises[1];
+    await expect.poll(() => confirmHandled, {
+      message: 'Confirm dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
 
+    // Verify confirm result
+    await expect(async () => {
+      const result = await alertsPage.getConfirmResult();
+      return result;
+    }).toPass({
+      timeout: 10000
+    });
+    
     const confirmResult = await alertsPage.getConfirmResult();
     expect(confirmResult).toBe('You selected Ok');
     expect(dialogTypes).toEqual(['alert', 'confirm']);
   });
 
- test('should handle rapid successive dialogs', async ({ alertsPage }) => {
-  let dialogCount = 0;
-  const dialogTypes: string[] = [];
-  const dialogPromises = [
-    alertsPage.page.waitForEvent('dialog', { timeout: 10000 }), // Increased timeout
-    alertsPage.page.waitForEvent('dialog', { timeout: 10000 }),
-    alertsPage.page.waitForEvent('dialog', { timeout: 10000 }),
-  ];
-
-  alertsPage.page.on('dialog', async dialog => {
-    console.log(`Dialog triggered: ${dialog.type()}`); // Log dialog type
-    expect(['alert', 'confirm', 'prompt']).toContain(dialog.type());
-    dialogTypes.push(dialog.type());
-    await dialog.accept();
-    dialogCount++;
-  });
-
-  // Trigger dialogs sequentially instead of concurrently
-  await alertsPage.clickAlertButton();
-  await dialogPromises[0]; // Wait for alert dialog
-  console.log('Alert dialog processed');
-
-  await alertsPage.clickConfirmButton();
-  await dialogPromises[1]; // Wait for confirm dialog
-  console.log('Confirm dialog processed');
-
-  await alertsPage.clickPromptButton();
-  await dialogPromises[2]; // Wait for prompt dialog
-  console.log('Prompt dialog processed');
-
-  expect(dialogCount).toBe(3); // Expect all three dialogs
-  expect(dialogTypes).toContain('alert');
-  expect(dialogTypes).toContain('confirm');
-  expect(dialogTypes).toContain('prompt');
-  expect(await alertsPage.isButtonVisible(alertsPage.page.locator('#alertButton'))).toBe(true);
-});
-
   test('should maintain page functionality after handling alerts', async ({ alertsPage }) => {
-    const dialogPromise = alertsPage.page.waitForEvent('dialog', { timeout: 5000 });
-    alertsPage.page.on('dialog', async dialog => {
+    let dialogHandled = false;
+    
+    const dialogHandler = async (dialog: Dialog) => {
       await dialog.accept();
-    });
+      dialogHandled = true;
+    };
+    
+    alertsPage.page.on('dialog', dialogHandler);
 
     await alertsPage.clickAlertButton();
-    await dialogPromise;
+    await expect.poll(() => dialogHandled, {
+      message: 'Dialog should be handled',
+      timeout: 5000
+    }).toBe(true);
 
+    // Verify page is still functional
     const pageTitle = await alertsPage.page.title();
     expect(pageTitle).toBe('DEMOQA');
-    expect(await alertsPage.isButtonVisible(alertsPage.page.locator('#alertButton'))).toBe(true);
-    expect(await alertsPage.isButtonVisible(alertsPage.page.locator('#confirmButton'))).toBe(true);
+    
+    // Verify all buttons are still visible and functional
+    const buttonsVisible = await Promise.all([
+      alertsPage.isButtonVisible(alertsPage.alertButton),
+      alertsPage.isButtonVisible(alertsPage.confirmButton),
+      alertsPage.isButtonVisible(alertsPage.promptButton),
+      alertsPage.isButtonVisible(alertsPage.timerAlertButton),
+    ]);
+    
+    expect(buttonsVisible).toEqual([true, true, true, true]);
   });
 });

@@ -1,5 +1,5 @@
 # Use the official Playwright image with Node.js 20
-FROM mcr.microsoft.com/playwright:v1.54.1-focal
+FROM mcr.microsoft.com/playwright:latest
 
 # Set working directory
 WORKDIR /app
@@ -13,23 +13,24 @@ RUN npm ci
 # Copy the rest of the application code
 COPY . .
 
-# Generate Prisma client
+# Generate Prisma client (only if necessary)
 RUN npm run db:generate
 
-# Install Playwright browsers (if not already in base image)
-RUN npx playwright install
+# Install Playwright browsers only if not already installed
+RUN [ -d "/ms-playwright" ] || npx playwright install
 
 # Set environment variables
 ENV CI=true
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 ENV NODE_ENV=production
 
-# Create reports and results directories
-RUN mkdir -p test-results playwright-report
+# Create reports and results directories and add a non-root user
+RUN groupadd -r playwright && \
+    useradd -r -g playwright playwright && \
+    mkdir -p test-results playwright-report && \
+    chown -R playwright:playwright /app
 
-# Create non-root user for security
-RUN groupadd -r playwright && useradd -r -g playwright playwright
-RUN chown -R playwright:playwright /app
+# Switch to non-root user for security
 USER playwright
 
 # Default command to run tests
