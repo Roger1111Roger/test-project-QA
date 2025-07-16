@@ -1,17 +1,15 @@
-import { PrismaClient } from '@prisma/client';
-import { test, expect } from '@playwright/test';
+import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-// Reusable query options - FIXED to match your schema
 const userRelations = {
-  roles: { include: { Role: true } }, // Capital R for Role model
-  phones: true,
   attachments: true,
+  phones: true,
+  roles: { include: { Role: true } },
 };
 
 test.describe("Prisma Tests", () => {
-  
   test.beforeAll(async () => {
     await prisma.$connect();
   });
@@ -49,8 +47,8 @@ test.describe("Prisma Tests", () => {
 
   test("prisma - complex queries with relations", async () => {
     console.log("=== USERS WITH ALL RELATIONSHIPS ===");
-    const usersWithRelations = await prisma.appUser.findMany({ 
-      include: userRelations 
+    const usersWithRelations = await prisma.appUser.findMany({
+      include: userRelations,
     });
     console.log(JSON.stringify(usersWithRelations, null, 2));
     expect(usersWithRelations).toBeInstanceOf(Array);
@@ -58,9 +56,9 @@ test.describe("Prisma Tests", () => {
     console.log("\n=== ROLES WITH USERS ===");
     const rolesWithUsers = await prisma.role.findMany({
       include: {
-        appUsers: { // This matches your schema field name
+        appUsers: {
           include: {
-            AppUser: true, // This matches your schema relationship name
+            AppUser: true,
           },
         },
       },
@@ -71,34 +69,33 @@ test.describe("Prisma Tests", () => {
 
   test("prisma - specific user analysis", async () => {
     console.log("=== ADMIN USER ANALYSIS ===");
+
     const adminUser = await prisma.appUser.findUnique({
-      where: { username: "admin" },
       include: userRelations,
+      where: { username: "admin" },
     });
-    
-    console.log("Admin user data:", JSON.stringify(adminUser, null, 2));
 
-    if (adminUser) {
-      console.log("\n=== ADMIN'S ATTACHMENTS ANALYSIS ===");
-      console.log(`Admin has ${adminUser.attachments?.length || 0} attachments:`);
-      adminUser.attachments?.forEach((attachment, index) => {
-        console.log(`${index + 1}. ${attachment.filename} (${attachment.path})`);
-      });
+    expect(adminUser).not.toBeNull();
+    const user = adminUser!;
 
-      console.log("\n=== ADMIN'S ROLES ANALYSIS ===");
-      console.log(`Admin has ${adminUser.roles?.length || 0} roles:`);
-      adminUser.roles?.forEach((userRole, index) => {
-        console.log(`${index + 1}. ${userRole.Role.name} - ${userRole.Role.description}`);
-      });
+    console.log("Admin user data:", JSON.stringify(user, null, 2));
 
-      expect(adminUser.attachments).toBeDefined();
-      expect(adminUser.roles).toBeDefined();
-      expect(adminUser.attachments.length).toBeGreaterThan(0);
-      expect(adminUser.roles.length).toBeGreaterThan(0);
-    } else {
-      console.log("Admin user not found - skipping admin-specific tests");
-      expect(adminUser).toBeNull();
-    }
+    console.log("\n=== ADMIN'S ATTACHMENTS ANALYSIS ===");
+    console.log(`Admin has ${user.attachments.length} attachments:`);
+    user.attachments.forEach((attachment, index) => {
+      console.log(`${index + 1}. ${attachment.filename} (${attachment.path})`);
+    });
+
+    console.log("\n=== ADMIN'S ROLES ANALYSIS ===");
+    console.log(`Admin has ${user.roles.length} roles:`);
+    user.roles.forEach((userRole, index) => {
+      console.log(`${index + 1}. ${userRole.Role.name} - ${userRole.Role.description}`);
+    });
+
+    expect(user.attachments).toBeDefined();
+    expect(user.roles).toBeDefined();
+    expect(user.attachments.length).toBeGreaterThan(0);
+    expect(user.roles.length).toBeGreaterThan(0);
   });
 
   test("prisma - attachment analysis", async () => {
@@ -107,84 +104,84 @@ test.describe("Prisma Tests", () => {
       include: {
         user: {
           select: {
-            username: true,
+            email: true,
             firstname: true,
             lastname: true,
-            email: true,
+            username: true,
           },
         },
       },
     });
-    
+
     expect(attachmentsWithUsers).toBeInstanceOf(Array);
 
-    if (attachmentsWithUsers.length > 0) {
-      console.log("All attachments with user info:");
-      attachmentsWithUsers.forEach((attachment, index) => {
-        console.log(`${index + 1}. File: ${attachment.filename}`);
-        console.log(`   Path: ${attachment.path}`);
-        console.log(`   Owner: ${attachment.user.firstname} ${attachment.user.lastname} (${attachment.user.username})`);
-        console.log(`   Email: ${attachment.user.email}`);
-        console.log("---");
-      });
-
-      console.log("\n=== ATTACHMENT STATISTICS ===");
-      const attachmentStats = await prisma.attachment.groupBy({
-        by: ["userId"],
-        _count: {
-          id: true,
-        },
-        orderBy: {
-          _count: {
-            id: "desc",
-          },
-        },
-      });
-
-      expect(attachmentStats).toBeInstanceOf(Array);
-
-      console.log("Attachments per user:");
-      for (const stat of attachmentStats) {
-        const user = await prisma.appUser.findUnique({
-          where: { id: stat.userId },
-          select: { username: true, firstname: true, lastname: true },
-        });
-        if (user) {
-          console.log(`${user.firstname} ${user.lastname} (${user.username}): ${stat._count.id} attachments`);
-          expect(stat._count.id).toBeGreaterThan(0);
-        }
-      }
-    } else {
+    // eslint-disable-next-line playwright/no-conditional-in-test
+    if (attachmentsWithUsers.length === 0) {
       console.log("No attachments found in database");
+      return;
+    }
+
+    attachmentsWithUsers.forEach((attachment, index) => {
+      console.log(`${index + 1}. File: ${attachment.filename}`);
+      console.log(`   Path: ${attachment.path}`);
+      console.log(`   Owner: ${attachment.user.firstname} ${attachment.user.lastname} (${attachment.user.username})`);
+      console.log(`   Email: ${attachment.user.email}`);
+      console.log("---");
+    });
+
+    console.log("\n=== ATTACHMENT STATISTICS ===");
+    const attachmentStats = await prisma.attachment.groupBy({
+      _count: {
+        id: true,
+      },
+      by: ["userId"],
+      orderBy: {
+        _count: {
+          id: "desc",
+        },
+      },
+    });
+
+    expect(attachmentStats).toBeInstanceOf(Array);
+
+    console.log("Attachments per user:");
+    for (const stat of attachmentStats) {
+      const user = await prisma.appUser.findUnique({
+        select: { firstname: true, lastname: true, username: true },
+        where: { id: stat.userId },
+      });
+
+      expect(user).not.toBeNull();
+      console.log(`${user!.firstname} ${user!.lastname} (${user!.username}): ${stat._count.id} attachments`);
+      expect(stat._count.id).toBeGreaterThan(0);
     }
   });
 
   test("prisma - data validation", async () => {
     console.log("=== DATA VALIDATION ===");
-    
+
     const userCount = await prisma.appUser.count();
     const roleCount = await prisma.role.count();
     const attachmentCount = await prisma.attachment.count();
-    
-    console.log(`Database contains:`);
+
+    console.log("Database contains:");
     console.log(`- Users: ${userCount}`);
     console.log(`- Roles: ${roleCount}`);
     console.log(`- Attachments: ${attachmentCount}`);
-    
+
     expect(userCount).toBeGreaterThanOrEqual(0);
     expect(roleCount).toBeGreaterThanOrEqual(0);
     expect(attachmentCount).toBeGreaterThanOrEqual(0);
-    
-    if (userCount > 0) {
-      const usersWithEmails = await prisma.appUser.findMany({
-        where: {
-          email: {
-            contains: "@"
-          }
-        }
-      });
-      console.log(`Users with valid emails: ${usersWithEmails.length}`);
-      expect(usersWithEmails.length).toBeGreaterThanOrEqual(0);
-    }
+
+    const usersWithEmails = await prisma.appUser.findMany({
+      where: {
+        email: {
+          contains: "@",
+        },
+      },
+    });
+
+    console.log(`Users with valid emails: ${usersWithEmails.length}`);
+    expect(usersWithEmails.length).toBeGreaterThanOrEqual(0);
   });
 });

@@ -1,90 +1,80 @@
-import { Page, Locator } from '@playwright/test';
-import * as dotenv from 'dotenv';
+import { Locator, Page } from "@playwright/test";
+import * as dotenv from "dotenv";
 
 // Load environment variables
 dotenv.config();
 
 // Enhanced logging utility
 const logger = {
-  debug: (message: string) => process.env.LOG_LEVEL === 'debug' && console.log(`[DEBUG] ${message}`),
-  error: (message: string, error?: unknown) => console.error(`[ERROR] ${message}`, error),
-  info: (message: string) => console.log(`[INFO] ${message}`),
-  warn: (message: string) => console.warn(`[WARN] ${message}`),
+  debug: (message: string): void => {
+    if (process.env.LOG_LEVEL === "debug") {
+      // eslint-disable-next-line no-console
+      console.log(`[DEBUG] ${message}`);
+    }
+  },
+  error: (message: string, error?: unknown): void => {
+    // eslint-disable-next-line no-console
+    console.error(`[ERROR] ${message}`, error);
+  },
+  info: (message: string): void => {
+    // eslint-disable-next-line no-console
+    console.log(`[INFO] ${message}`);
+  },
+  warn: (message: string): void => {
+    // eslint-disable-next-line no-console
+    console.warn(`[WARN] ${message}`);
+  },
 };
 
 export class AlertsPage {
-  readonly page: Page;
-  
-  // Locators
-  readonly alertButton: Locator;
-  readonly confirmButton: Locator;
-  readonly promptButton: Locator;
-  readonly timerAlertButton: Locator;
-  readonly confirmResult: Locator;
-  readonly promptResult: Locator;
-  
-  private readonly baseUrl: string = process.env.DEMOQA || 'https://demoqa.com';
-  private readonly pageUrl: string = `${this.baseUrl}/alerts`;
   private readonly DEFAULT_TIMEOUT = 10000;
   private readonly NAVIGATION_TIMEOUT = 30000;
+  public readonly baseUrl: string = process.env.DEMOQA ?? "https://demoqa.com";
+  private readonly pageUrl: string = `${this.baseUrl}/alerts`;
 
-  constructor(page: Page) {
+  // Locators
+  public readonly alertButton: Locator;
+  public readonly confirmButton: Locator;
+  public readonly confirmResult: Locator;
+  public readonly page: Page;
+  public readonly promptButton: Locator;
+  public readonly promptResult: Locator;
+  public readonly timerAlertButton: Locator;
+
+  public constructor(page: Page) {
     this.page = page;
-    this.alertButton = page.locator('#alertButton');
-    this.confirmButton = page.locator('#confirmButton');
-    this.promptButton = page.locator('#promtButton'); // Note: keeping the typo as it matches the actual DOM
-    this.timerAlertButton = page.locator('#timerAlertButton');
-    this.confirmResult = page.locator('#confirmResult');
-    this.promptResult = page.locator('#promptResult');
+    this.alertButton = page.locator("#alertButton");
+    this.confirmButton = page.locator("#confirmButton");
+    this.promptButton = page.locator("#promtButton"); // Note: keeping the typo as it matches the actual DOM
+    this.timerAlertButton = page.locator("#timerAlertButton");
+    this.confirmResult = page.locator("#confirmResult");
+    this.promptResult = page.locator("#promptResult");
   }
 
-  async navigate(): Promise<void> {
+  private async clickElementSafely(locator: Locator, elementName: string): Promise<void> {
     try {
-      logger.info(`Navigating to: ${this.pageUrl}`);
-      
-      await this.page.goto(this.pageUrl, {
-        waitUntil: 'domcontentloaded',
-        timeout: this.NAVIGATION_TIMEOUT,
-      });
-      
-      await this.waitForPageReady();
-      logger.info('Page navigation completed successfully');
+      logger.info(`Clicking ${elementName}`);
+      await locator.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT });
+      await locator.waitFor({ state: "attached", timeout: this.DEFAULT_TIMEOUT });
+      await locator.scrollIntoViewIfNeeded();
+      await locator.click({ timeout: this.DEFAULT_TIMEOUT });
+      logger.info(`Successfully clicked ${elementName}`);
     } catch (error) {
-      logger.error('Navigation failed:', error);
-      throw new Error(`Failed to navigate to alerts page: ${error}`);
-    }
-  }
-
-  private async waitForPageReady(): Promise<void> {
-    try {
-      // Wait for essential elements to be present
-      await Promise.all([
-        this.alertButton.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT }),
-        this.confirmButton.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT }),
-        this.promptButton.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT }),
-        this.timerAlertButton.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT }),
-      ]);
-      
-      // Wait for page to be interactive
-      await this.page.waitForLoadState('networkidle', { timeout: this.DEFAULT_TIMEOUT });
-      
-      // Handle any modal overlays
-      await this.dismissModalOverlays();
-      
-      logger.info('Page is ready for interaction');
-    } catch (error) {
-      logger.error('Page readiness check failed:', error);
-      throw new Error(`Page failed to load properly: ${error}`);
+      logger.error(`Failed to click ${elementName}:`, error);
+      throw new Error(`Unable to click ${elementName}: ${error}`);
     }
   }
 
   private async dismissModalOverlays(): Promise<void> {
-    const overlaySelectors = [
-      '.modal-backdrop',
-      '[data-testid="modal-overlay"]',
-      '.advertisement-modal .close-button',
-      '[aria-label="Close"]',
-      'button[aria-label="Close"]'
+    const overlaySelectors: string[] = [
+      ".modal-backdrop",
+      // eslint-disable-next-line prettier/prettier
+      "[data-testid=\"modal-overlay\"]",
+      ".advertisement-modal .close-button",
+      // eslint-disable-next-line quotes
+      "[aria-label='Close']",
+      // eslint-disable-next-line quotes
+      'button[aria-label="Close"]',
     ];
 
     for (const selector of overlaySelectors) {
@@ -93,113 +83,55 @@ export class AlertsPage {
         if (await overlay.isVisible({ timeout: 1000 })) {
           await overlay.click({ timeout: 2000 });
           logger.debug(`Dismissed overlay: ${selector}`);
-          // Wait for animation to complete
+          // eslint-disable-next-line playwright/no-wait-for-timeout
           await this.page.waitForTimeout(500);
         }
-      } catch (error) {
-        // Ignore errors for non-existent overlays
+      } catch {
         logger.debug(`No overlay found for selector: ${selector}`);
       }
     }
   }
 
-  async clickAlertButton(): Promise<void> {
-    await this.clickElementSafely(this.alertButton, 'Alert Button');
-  }
-
-  async clickConfirmButton(): Promise<void> {
-    await this.clickElementSafely(this.confirmButton, 'Confirm Button');
-  }
-
-  async clickPromptButton(): Promise<void> {
-    await this.clickElementSafely(this.promptButton, 'Prompt Button');
-  }
-
-  async clickTimerAlertButton(): Promise<void> {
-    await this.clickElementSafely(this.timerAlertButton, 'Timer Alert Button');
-  }
-
-  private async clickElementSafely(locator: Locator, elementName: string): Promise<void> {
+  private async waitForPageReady(): Promise<void> {
     try {
-      logger.info(`Clicking ${elementName}`);
-      
-      // Ensure element is ready for interaction
-      await locator.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT });
-      await locator.waitFor({ state: 'attached', timeout: this.DEFAULT_TIMEOUT });
-      
-      // Scroll into view if needed
-      await locator.scrollIntoViewIfNeeded();
-      
-      // Click the element
-      await locator.click({ timeout: this.DEFAULT_TIMEOUT });
-      
-      logger.info(`Successfully clicked ${elementName}`);
+      await Promise.all([
+        this.alertButton.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT }),
+        this.confirmButton.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT }),
+        this.promptButton.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT }),
+        this.timerAlertButton.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT }),
+      ]);
+      // eslint-disable-next-line playwright/no-networkidle
+      await this.page.waitForLoadState("networkidle", { timeout: this.DEFAULT_TIMEOUT });
+      await this.dismissModalOverlays();
+      logger.info("Page is ready for interaction");
     } catch (error) {
-      logger.error(`Failed to click ${elementName}:`, error);
-      throw new Error(`Unable to click ${elementName}: ${error}`);
+      logger.error("Page readiness check failed:", error);
+      throw new Error(`Page failed to load properly: ${error}`);
     }
   }
 
-  async getConfirmResult(): Promise<string> {
-    try {
-      await this.confirmResult.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT });
-      const result = await this.confirmResult.textContent();
-      logger.debug(`Confirm result: ${result}`);
-      return result?.trim() || '';
-    } catch (error) {
-      logger.error('Failed to get confirm result:', error);
-      throw new Error(`Unable to retrieve confirm result: ${error}`);
-    }
+  // eslint-disable-next-line @typescript-eslint/require-await
+  public async cleanupDialogHandlers(): Promise<void> {
+    this.page.removeAllListeners("dialog");
   }
 
-  async getPromptResult(): Promise<string> {
-    try {
-      await this.promptResult.waitFor({ state: 'visible', timeout: this.DEFAULT_TIMEOUT });
-      const result = await this.promptResult.textContent();
-      logger.debug(`Prompt result: ${result}`);
-      return result?.trim() || '';
-    } catch (error) {
-      logger.error('Failed to get prompt result:', error);
-      throw new Error(`Unable to retrieve prompt result: ${error}`);
-    }
+  public async clickAlertButton(): Promise<void> {
+    await this.clickElementSafely(this.alertButton, "Alert Button");
   }
 
-  async isButtonVisible(locator: Locator): Promise<boolean> {
-    try {
-      return await locator.isVisible({ timeout: 2000 });
-    } catch {
-      return false;
-    }
+  public async clickConfirmButton(): Promise<void> {
+    await this.clickElementSafely(this.confirmButton, "Confirm Button");
   }
 
-  async hasPromptResult(): Promise<boolean> {
-    try {
-      await this.promptResult.waitFor({ state: 'visible', timeout: 3000 });
-      return true;
-    } catch {
-      return false;
-    }
+  public async clickPromptButton(): Promise<void> {
+    await this.clickElementSafely(this.promptButton, "Prompt Button");
   }
 
-  async waitForDialog(timeoutMs: number = this.DEFAULT_TIMEOUT): Promise<void> {
-    try {
-      await this.page.waitForEvent('dialog', { timeout: timeoutMs });
-    } catch (error) {
-      logger.error(`Dialog did not appear within ${timeoutMs}ms`);
-      throw new Error(`Dialog timeout after ${timeoutMs}ms`);
-    }
+  public async clickTimerAlertButton(): Promise<void> {
+    await this.clickElementSafely(this.timerAlertButton, "Timer Alert Button");
   }
 
-  // Enhanced helper methods
-  async setupDialogHandler(handler: (dialog: any) => Promise<void>): Promise<void> {
-    this.page.on('dialog', handler);
-  }
-
-  async cleanupDialogHandlers(): Promise<void> {
-    this.page.removeAllListeners('dialog');
-  }
-
-  async getAllButtonsVisibility(): Promise<Record<string, boolean>> {
+  public async getAllButtonsVisibility(): Promise<Record<string, boolean>> {
     const [alert, confirm, prompt, timer] = await Promise.all([
       this.isButtonVisible(this.alertButton),
       this.isButtonVisible(this.confirmButton),
@@ -215,31 +147,101 @@ export class AlertsPage {
     };
   }
 
-  // Utility method to check if page is ready
-  async isPageReady(): Promise<boolean> {
+  public async getConfirmResult(): Promise<string> {
     try {
-      const visibility = await this.getAllButtonsVisibility();
-      return Object.values(visibility).every(visible => visible);
+      await this.confirmResult.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT });
+      const result = await this.confirmResult.textContent();
+      logger.debug(`Confirm result: ${result}`);
+      return result?.trim() ?? "";
     } catch (error) {
-      logger.error('Page readiness check failed:', error);
+      logger.error("Failed to get confirm result:", error);
+      throw new Error(`Unable to retrieve confirm result: ${error}`);
+    }
+  }
+
+  public async getPromptResult(): Promise<string> {
+    try {
+      await this.promptResult.waitFor({ state: "visible", timeout: this.DEFAULT_TIMEOUT });
+      const result = await this.promptResult.textContent();
+      logger.debug(`Prompt result: ${result}`);
+      return result?.trim() ?? "";
+    } catch (error) {
+      logger.error("Failed to get prompt result:", error);
+      throw new Error(`Unable to retrieve prompt result: ${error}`);
+    }
+  }
+
+  public async hasPromptResult(): Promise<boolean> {
+    try {
+      await this.promptResult.waitFor({ state: "visible", timeout: 3000 });
+      return true;
+    } catch {
       return false;
     }
   }
 
-  // Helper method for test verification
-  async verifyPageIntegrity(): Promise<void> {
+  public async isButtonVisible(locator: Locator): Promise<boolean> {
+    try {
+      return await locator.isVisible({ timeout: 2000 });
+    } catch {
+      return false;
+    }
+  }
+
+  public async isPageReady(): Promise<boolean> {
+    try {
+      const visibility = await this.getAllButtonsVisibility();
+      return Object.values(visibility).every((visible) => visible);
+    } catch (error) {
+      logger.error("Page readiness check failed:", error);
+      return false;
+    }
+  }
+
+  public async navigate(): Promise<void> {
+    try {
+      logger.info(`Navigating to: ${this.pageUrl}`);
+      await this.page.goto(this.pageUrl, {
+        timeout: this.NAVIGATION_TIMEOUT,
+        waitUntil: "domcontentloaded",
+      });
+      await this.waitForPageReady();
+      logger.info("Page navigation completed successfully");
+    } catch (error) {
+      logger.error("Navigation failed:", error);
+      throw new Error(`Failed to navigate to alerts page: ${error}`);
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await, @typescript-eslint/no-explicit-any
+  public async setupDialogHandler(handler: (dialog: any) => Promise<void>): Promise<void> {
+    this.page.on("dialog", handler);
+  }
+
+  public async verifyPageIntegrity(): Promise<void> {
     const title = await this.page.title();
-    if (title !== 'DEMOQA') {
+    if (title !== "DEMOQA") {
       throw new Error(`Expected page title 'DEMOQA', got '${title}'`);
     }
 
     const visibility = await this.getAllButtonsVisibility();
     const missingButtons = Object.entries(visibility)
+      // eslint-disable-next-line unused-imports/no-unused-vars
       .filter(([_, visible]) => !visible)
       .map(([button]) => button);
 
     if (missingButtons.length > 0) {
-      throw new Error(`Missing buttons: ${missingButtons.join(', ')}`);
+      throw new Error(`Missing buttons: ${missingButtons.join(", ")}`);
+    }
+  }
+
+  public async waitForDialog(timeoutMs: number = this.DEFAULT_TIMEOUT): Promise<void> {
+    try {
+      await this.page.waitForEvent("dialog", { timeout: timeoutMs });
+      // eslint-disable-next-line unused-imports/no-unused-vars
+    } catch (error) {
+      logger.error(`Dialog did not appear within ${timeoutMs}ms`);
+      throw new Error(`Dialog timeout after ${timeoutMs}ms`);
     }
   }
 }

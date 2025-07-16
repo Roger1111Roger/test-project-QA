@@ -1,67 +1,68 @@
 // fixtures/testDataFactory.ts
-import { faker } from '@faker-js/faker';
+import { faker } from "@faker-js/faker";
 
 export interface UserData {
+  age: string;
+  department: string;
+  email: string;
   firstName: string;
   lastName: string;
-  email: string;
-  age: string;
   salary: string;
-  department: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export class TestDataFactory {
-  static createUser(overrides?: Partial<UserData>): UserData {
+  public static createJuniorUser(): UserData {
+    return this.createUser({
+      age: faker.number.int({ max: 30, min: 20 }).toString(),
+      salary: faker.number.int({ max: 50000, min: 25000 }).toString(),
+    });
+  }
+
+  public static createMultipleUsers(count: number): UserData[] {
+    return Array.from({ length: count }, () => this.createUser());
+  }
+
+  public static createSeniorUser(): UserData {
+    return this.createUser({
+      age: faker.number.int({ max: 65, min: 50 }).toString(),
+      salary: faker.number.int({ max: 150000, min: 80000 }).toString(),
+    });
+  }
+
+  public static createUser(overrides?: Partial<UserData>): UserData {
     const defaultUser: UserData = {
+      age: faker.number.int({ max: 65, min: 18 }).toString(),
+      department: faker.commerce.department(),
+      email: faker.internet.email(),
       firstName: faker.person.firstName(),
       lastName: faker.person.lastName(),
-      email: faker.internet.email(),
-      age: faker.number.int({ min: 18, max: 65 }).toString(),
-      salary: faker.number.int({ min: 30000, max: 120000 }).toString(),
-      department: faker.commerce.department(),
+      salary: faker.number.int({ max: 120000, min: 30000 }).toString(),
     };
 
     return { ...defaultUser, ...overrides };
   }
 
-  static createMultipleUsers(count: number): UserData[] {
-    return Array.from({ length: count }, () => this.createUser());
-  }
-
-  static createUserWithInvalidData(): Partial<UserData> {
-    return {
-      firstName: '', // Empty required field
-      lastName: faker.person.lastName(),
-      email: 'invalid-email', // Invalid email format
-      age: faker.number.int({ min: 200, max: 300 }).toString(), // Unrealistic age
-      salary: faker.number.int({ min: 30000, max: 120000 }).toString(),
-      department: faker.commerce.department(),
-    };
-  }
-
-  static createUserWithSpecificEmail(emailPrefix: string): UserData {
-    return this.createUser({
-      email: `${emailPrefix}.${Date.now()}@example.com`,
-    });
-  }
-
-  static createUserForDepartment(department: string): UserData {
+  public static createUserForDepartment(department: string): UserData {
     return this.createUser({
       department,
     });
   }
 
-  static createSeniorUser(): UserData {
-    return this.createUser({
-      age: faker.number.int({ min: 50, max: 65 }).toString(),
-      salary: faker.number.int({ min: 80000, max: 150000 }).toString(),
-    });
+  public static createUserWithInvalidData(): Partial<UserData> {
+    return {
+      age: faker.number.int({ max: 300, min: 200 }).toString(), // Unrealistic age
+      department: faker.commerce.department(),
+      email: "invalid-email", // Invalid email format
+      firstName: "", // Empty required field
+      lastName: faker.person.lastName(),
+      salary: faker.number.int({ max: 120000, min: 30000 }).toString(),
+    };
   }
 
-  static createJuniorUser(): UserData {
+  public static createUserWithSpecificEmail(emailPrefix: string): UserData {
     return this.createUser({
-      age: faker.number.int({ min: 20, max: 30 }).toString(),
-      salary: faker.number.int({ min: 25000, max: 50000 }).toString(),
+      email: `${emailPrefix}.${Date.now()}@example.com`,
     });
   }
 }

@@ -1,52 +1,52 @@
+import { faker } from "@faker-js/faker";
 // fixtures/loginPage.fixture.ts (updated)
 import { test as base } from "@playwright/test";
+
 import { LoginPage } from "../pages/LoginPage";
-import { faker } from "@faker-js/faker";
 
 export interface TestUser {
-  userName: string;
   password: string;
-  
+  userName: string;
 }
 
 export const loginTest = base.extend<{
-  loginPage: LoginPage;
-  validTestUser: TestUser;
-  invalidPasswordUser: TestUser;
-  randomTestUser: TestUser;
   emptyFieldsUser: TestUser;
+  invalidPasswordUser: TestUser;
+  loginPage: LoginPage;
+  randomTestUser: TestUser;
+  validTestUser: TestUser;
 }>({
-  loginPage: async ({ page }, use) => {
-    const loginPage = new LoginPage(page);
-    await use(loginPage);
-  },
-
-  // Use known working credentials - these should match a user you've registered
-  validTestUser: async ({}, use) => {
+  emptyFieldsUser: async ({}, use) => {
     await use({
-      userName: "testuser123", // Replace with actual registered username
-      password: "TestPassword123!" // Replace with actual password
+      password: "",
+      userName: "",
     });
   },
 
   invalidPasswordUser: async ({}, use) => {
     await use({
-      userName: "testuser123", 
-      password: "WrongPassword123!" // Different password
+      password: "WrongPassword123!", // Different password
+      userName: "testuser123",
     });
+  },
+
+  loginPage: async ({ page }, use) => {
+    const loginPage = new LoginPage(page);
+    await use(loginPage);
   },
 
   randomTestUser: async ({}, use) => {
     await use({
+      password: faker.internet.password({ length: 10 }),
       userName: faker.internet.userName(),
-      password: faker.internet.password({ length: 10 })
     });
   },
 
-  emptyFieldsUser: async ({}, use) => {
+  // Use known working credentials - these should match a user you've registered
+  validTestUser: async ({}, use) => {
     await use({
-      userName: "",
-      password: ""
+      password: "TestPassword123!", // Replace with actual password
+      userName: "testuser123", // Replace with actual registered username
     });
-  }
+  },
 });
