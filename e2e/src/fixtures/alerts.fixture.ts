@@ -12,7 +12,7 @@ type AlertsFixture = {
 
 export const test = base.extend<AlertsFixture>({
   alertsPage: async ({ context, page }, use) => {
-    let alertsPage: AlertsPage;
+    let alertsPage: AlertsPage | null = null;
 
     try {
       // Configure page settings
@@ -125,30 +125,37 @@ export const test = base.extend<AlertsFixture>({
         console.error("Failed to take screenshot:", screenshotError);
       }
 
+      // If alertsPage wasn't created, create a minimal one to prevent null reference
+      if (!alertsPage) {
+        alertsPage = new AlertsPage(page);
+      }
+
       throw error;
     } finally {
       // Cleanup resources
-      console.log("Cleaning up AlertsPage fixture...");
-      try {
-        // Remove all event listeners
-        page.removeAllListeners("dialog");
-        page.removeAllListeners("pageerror");
-        page.removeAllListeners("console");
+      if (alertsPage) {
+        console.log("Cleaning up AlertsPage fixture...");
+        try {
+          // Remove all event listeners
+          page.removeAllListeners("dialog");
+          page.removeAllListeners("pageerror");
+          page.removeAllListeners("console");
 
-        await page.evaluate(() => {
-          try {
-            // Clear a reasonable range of timeout IDs
-            for (let i = 1; i <= 100; i++) {
-              clearTimeout(i);
-              clearInterval(i);
+          await page.evaluate(() => {
+            try {
+              // Clear a reasonable range of timeout IDs
+              for (let i = 1; i <= 100; i++) {
+                clearTimeout(i);
+                clearInterval(i);
+              }
+            } catch {
+              // Just catch the error, without using the error object
+              console.error("Error during cleanup.");
             }
-          } catch {
-            // Just catch the error, without using the error object
-            console.error("Error during cleanup.");
-          }
-        });
-      } catch (cleanupError) {
-        console.error("Cleanup error:", cleanupError);
+          });
+        } catch (cleanupError) {
+          console.error("Cleanup error:", cleanupError);
+        }
       }
     }
   },
