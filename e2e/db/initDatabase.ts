@@ -1,3 +1,4 @@
+
 /* eslint-disable @typescript-eslint/no-redundant-type-constituents */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
@@ -13,9 +14,9 @@ export async function initDatabase(): Promise<SQLiteDatabase | undefined> {
     driver: sqlite3.Database,
     filename: "test.db",
   });
-
+  
   console.log("Initializing database...");
-
+  
   try {
     await db.exec(`
       CREATE TABLE IF NOT EXISTS appuser (
@@ -53,20 +54,30 @@ export async function initDatabase(): Promise<SQLiteDatabase | undefined> {
       );
     `);
 
+    // Fixed UserPhone table - corrected foreign key reference and SQLite syntax
     await db.exec(`
       CREATE TABLE IF NOT EXISTS UserPhone (
-        id int NOT NULL AUTO_INCREMENT,
-        user_id bigint NOT NULL,
-        phone_country_id int NOT NULL,
-        phone varchar(20) NOT NULL,
-        order_index int NOT NULL,
-        PRIMARY KEY (id),
-        FOREIGN KEY (appuser_id) REFERENCES appuser (id),
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        phone_country_id INTEGER NOT NULL,
+        phone TEXT NOT NULL,
+        order_index INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES appuser (id)
+      );
+    `);
+
+    // Added missing Attachment table
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS Attachment (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        filename TEXT NOT NULL,
+        path TEXT NOT NULL,
+        userId INTEGER NOT NULL,
+        FOREIGN KEY (userId) REFERENCES appuser (id)
       );
     `);
 
     console.log("Database initialized successfully!");
-
     return db;
   } catch (error) {
     console.error("Error initializing database:", error);

@@ -8,43 +8,103 @@ datasource db {
 }
 
 model AppUser {
-    id                         BigInt   @default(autoincrement())
+    id                         Int      @id @default(autoincrement())
     is_deleted                 Boolean  @default(false)
     username                   String   @unique
     firstname                  String
     lastname                   String
     password                   String
-    email                      String
-    nonlocked                  Boolean
-    enabled                    Boolean
+    email                      String   @unique
+    nonlocked                  Boolean  @default(true)
+    enabled                    Boolean  @default(true)
     last_time_password_updated DateTime @default("1970-01-01T00:00:00.000Z")
     password_never_expires     Boolean  @default(false)
     cannot_change_password     Boolean  @default(false)
+    created_at                 DateTime @default(now())
+    updated_at                 DateTime @updatedAt
 
-    roles AppUserRole[]
+    // Relations
+    roles       AppUserRole[]
+    phones      UserPhone[]
+    attachments Attachment[]
 
-    @@id([id])
+    @@index([email])
+    @@index([username])
+    @@index([is_deleted])
     @@map("appuser")
 }
 
 model Role {
-    id          BigInt  @default(autoincrement())
-    name        String  @unique
+    id          Int      @id @default(autoincrement())
+    name        String   @unique
     description String
-    is_disabled Boolean @default(false)
+    is_disabled Boolean  @default(false)
+    created_at  DateTime @default(now())
+    updated_at  DateTime @updatedAt
 
+    // Relations
     appUsers AppUserRole[]
 
-    @@id([id])
+    @@index([name])
+    @@index([is_disabled])
     @@map("role")
 }
 
 model AppUserRole {
-    appuser_id BigInt
-    role_id    BigInt
-    AppUser    AppUser @relation(fields: [appuser_id], references: [id])
-    Role       Role    @relation(fields: [role_id], references: [id])
+    appuser_id Int
+    role_id    Int
+    created_at DateTime @default(now())
+
+    // Relations
+    AppUser AppUser @relation(fields: [appuser_id], references: [id], onDelete: Cascade)
+    Role    Role    @relation(fields: [role_id], references: [id], onDelete: Cascade)
 
     @@id([appuser_id, role_id])
+    @@index([appuser_id])
+    @@index([role_id])
     @@map("appuser_role")
+}
+
+model UserPhone {
+    id               Int      @id @default(autoincrement())
+    user_id          Int
+    phone_country_id Int
+    phone            String
+    order_index      Int      @default(1)
+    is_primary       Boolean  @default(false)
+    is_verified      Boolean  @default(false)
+    created_at       DateTime @default(now())
+    updated_at       DateTime @updatedAt
+
+    // Relations
+    user AppUser @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    // FIXED: Added unique constraint for skipDuplicates to work
+    @@unique([user_id, phone])
+    @@index([user_id])
+    @@index([phone])
+    @@index([is_primary])
+    @@map("userphone")
+}
+
+model Attachment {
+    id            Int      @id @default(autoincrement())
+    filename      String
+    original_name String?
+    path          String
+    file_size     Int?
+    mime_type     String?
+    userId        Int
+    created_at    DateTime @default(now())
+    updated_at    DateTime @updatedAt
+
+    // Relations
+    user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    // FIXED: Added unique constraint for skipDuplicates to work
+    @@unique([userId, filename])
+    @@index([userId])
+    @@index([filename])
+    @@index([mime_type])
+    @@map("attachment")
 }
